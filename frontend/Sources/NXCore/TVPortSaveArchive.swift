@@ -68,7 +68,9 @@ package enum TVPortSaveArchive {
     package static func validate(_ folder: URL, identity: Identity) throws {
         let data = try Data(contentsOf: folder.appendingPathComponent(manifestName))
         let manifest = try JSONDecoder().decode(Manifest.self, from: data)
-        guard manifest.game == identity else { throw SaveArchive.Failure.unsafePath(manifestName) }
+        let directories = Set(manifest.files.keys.compactMap { $0.split(separator: "/", maxSplits: 1).first.map(String.init) })
+        let archiveEntries = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+        guard manifest.game == identity, archiveEntries == directories.union([manifestName]) else { throw SaveArchive.Failure.unsafePath(manifestName) }
         let archiveFiles = try files(in: folder, fm: .default)
         guard !archiveFiles.isEmpty, archiveFiles.count == manifest.files.count else { throw SaveArchive.Failure.nothingToImport }
         for file in archiveFiles {

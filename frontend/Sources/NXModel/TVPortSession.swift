@@ -156,8 +156,12 @@ import NXCore
             || (deviceSelection == device.id && deviceApps?.contains(bundle) == true)
     }
 
+    package func canLaunch(_ device: TVPortBackend.Device) -> Bool {
+        canAccess(device) && installation?.device == device.id && installation?.bundle == inspection?.bundleID
+    }
+
     package func launch(on device: TVPortBackend.Device) {
-        guard canAccess(device), let bundle = inspection?.bundleID else { return }
+        guard canLaunch(device), let bundle = inspection?.bundleID else { return }
         request(["launch", "--device", device.id, "--bundle", bundle], timeout: 35) { [weak self] (_: (), response: TVPortBackend.LaunchReceipt) in
             guard response.launched == bundle else { throw TVPortBackend.Failure.malformedOutput }
             self?.installation = Installation(device: device.id, bundle: bundle, launched: true)

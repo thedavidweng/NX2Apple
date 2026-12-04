@@ -161,7 +161,9 @@ struct TVPortSheet: View {
                     Button(loc.t("tvport.install")) { if let selectedTV { session.install(on: selectedTV) } }
                         .disabled(!canInstall)
                     if let selectedTV, session.canAccess(selectedTV) {
-                        Button(loc.t("tvport.launch")) { session.launch(on: selectedTV) }.disabled(session.busy)
+                        Button(loc.t("tvport.launch")) { session.launch(on: selectedTV) }
+                            .disabled(session.busy || !session.canLaunch(selectedTV))
+                            .help(loc.t("tvport.launchHelp"))
                         Button(loc.t("tvport.diagnostics")) { session.showDiagnostics(on: selectedTV) }.disabled(session.busy)
                     }
                 }

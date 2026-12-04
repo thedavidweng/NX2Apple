@@ -3477,6 +3477,7 @@
   "tvport.installed": "Installed",
   "tvport.keys": "Select an existing prod.keys file in Settings before building.",
   "tvport.launch": "Launch",
+  "tvport.launchHelp": "Install to verify the game data before launching.",
   "tvport.launched": "Launched",
   "tvport.log": "TVPort Log",
   "tvport.mode": "Render Mode",

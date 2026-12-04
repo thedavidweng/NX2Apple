@@ -3478,6 +3478,7 @@
   "tvport.installed": "已安装",
   "tvport.keys": "构建前，请先在设置中选择已有的 prod.keys 文件。",
   "tvport.launch": "启动",
+  "tvport.launchHelp": "启动前请先安装，以验证游戏数据。",
   "tvport.launched": "已启动",
   "tvport.log": "TVPort 日志",
   "tvport.mode": "渲染模式",
