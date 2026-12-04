@@ -10,6 +10,8 @@ package struct ProcessLaunch {
     package var directory: String?
     /// stderr goes into the same stream as stdout.
     package var mergesErrors = false
+    /// Optional separate diagnostic stream for an asynchronous structured command.
+    package var onDiagnostic: (@Sendable (Data) -> Void)?
     /// Start in a process group of its own, through this Python (`ProcessGroups`). nil: no group.
     package var groupPython: String?
     /// A captured run that is still going after this many seconds is ended (SIGTERM, then SIGKILL 2 s later) and reports `timedOut`.
@@ -127,13 +129,16 @@ package struct SystemProcessRunner: ProcessRunner {
 
     package func capture(_ launch: ProcessLaunch) -> ProcessResult {
         let p = process(launch)
+        if let python = launch.groupPython { ProcessGroups.inOwnGroup(p, python: python) }
         let stdin = launch.input == nil ? nil : Pipe()
         p.standardInput = stdin ?? FileHandle.nullDevice
         let out = Pipe(), err = Pipe()
         p.standardOutput = out
         p.standardError = launch.mergesErrors ? out : err
         do { try p.run() } catch { return .failedToStart(error.localizedDescription) }
-        let deadline = (launch.timeout ?? probeTimeout).map { Deadline(p, after: $0) }
+        if launch.groupPython != nil { ProcessGroups.track(p) }
+        defer { if launch.groupPython != nil { ProcessGroups.untrack(p) } }
+        let deadline = (launch.timeout ?? probeTimeout).map { Deadline(p, after: $0, grouped: launch.groupPython != nil) }
         // Start draining stdout and stderr before writing stdin asynchronously so >64 KB inputs cannot deadlock both ends.
         let outData = LockedData(), errData = LockedData()
         let drained = DispatchGroup()
@@ -212,18 +217,28 @@ package struct SystemProcessRunner: ProcessRunner {
         let p = process(launch)
         if let python = launch.groupPython { ProcessGroups.inOwnGroup(p, python: python) }
         let pipe = Pipe()
-        p.standardOutput = pipe; p.standardError = pipe
+        let errors = launch.onDiagnostic.map { _ in Pipe() }
+        let errorHandle = errors?.fileHandleForReading
+        let errorGate = launch.onDiagnostic.map { PipeOutputGate(onOutput: $0) }
+        errorHandle?.readabilityHandler = { errorGate?.readAvailable(from: $0) }
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = pipe; p.standardError = errors ?? pipe
         let readHandle = pipe.fileHandleForReading
         let outputGate = PipeOutputGate(onOutput: onOutput)
         readHandle.readabilityHandler = { outputGate.readAvailable(from: $0) }
         let group = launch.groupPython != nil ? ProcessGroups.Registration() : nil
+        // The process may exit before run() returns, so both exit and timeout share this registration.
+        let deadline = DeadlineRegistration()
         p.terminationHandler = { done in
+            let timedOut = deadline.finish()
             outputGate.drainAvailableBeforeExit(from: readHandle)
+            if let errorHandle { errorGate?.drainAvailableBeforeExit(from: errorHandle) }
             group?.untrack(done)
-            onExit(done.terminationStatus)
+            onExit(timedOut ? 124 : done.terminationStatus)
         }
         try p.run()
         group?.track(p)
+        if let timeout = launch.timeout { deadline.start(p, after: timeout, grouped: launch.groupPython != nil) }
         return p
     }
 
@@ -339,11 +354,15 @@ private final class Deadline: @unchecked Sendable {
     private var didFire = false
     private var work: DispatchWorkItem?
 
-    init(_ p: Process, after seconds: TimeInterval) {
+    init(_ p: Process, after seconds: TimeInterval, grouped: Bool) {
         let item = DispatchWorkItem { [self] in
             lock.lock(); didFire = true; lock.unlock()
-            if p.isRunning { p.terminate() }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
+            if grouped {
+                ProcessGroups.endGroup(p.processIdentifier)
+            } else {
+                if p.isRunning { p.terminate() }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 2) { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
+            }
         }
         work = item
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: item)
@@ -351,4 +370,24 @@ private final class Deadline: @unchecked Sendable {
 
     func cancel() { work?.cancel() }
     var fired: Bool { lock.lock(); defer { lock.unlock() }; return didFire }
+}
+
+private final class DeadlineRegistration: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ended = false
+    private var deadline: Deadline?
+
+    func start(_ process: Process, after timeout: TimeInterval, grouped: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        if !ended { deadline = Deadline(process, after: timeout, grouped: grouped) }
+    }
+
+    func finish() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        ended = true
+        deadline?.cancel()
+        return deadline?.fired ?? false
+    }
 }

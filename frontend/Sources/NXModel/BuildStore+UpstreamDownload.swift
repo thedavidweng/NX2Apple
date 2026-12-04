@@ -83,6 +83,8 @@ extension BuildStore {
         switch kind {
         case .nxnative:
             return true
+        case .tvport:
+            return UpstreamEngineStore(root: upstreamsRootURL).usableDirectory(for: kind) != nil
         case .macNativeGames:
             return macNativeGamesInstalled
         case .s2arm:
@@ -111,9 +113,12 @@ extension BuildStore {
 
     package func canSelectUpstream(_ kind: EngineUpstreamKind) -> Bool {
         guard !running else { return false }
+        if kind.supportsTVOS { return false }
         switch kind {
         case .nxnative:
             return true
+        case .tvport:
+            return false
         case .macNativeGames:
             return MacNativeGamesBuilder.featureEnabled
                 && macNativeGamesInstalled
@@ -210,7 +215,7 @@ extension BuildStore {
             switch result {
             case .success(let url):
                 switch kind {
-                case .nxnative:
+                case .nxnative, .tvport:
                     break
                 case .macNativeGames:
                     self.macNativeGamesPath = url.path

@@ -65,7 +65,7 @@ package struct UpstreamBuilderRow: View {
             case .macNativeGames: enabled = MacNativeGamesBuilder.featureEnabled
             case .s2arm: enabled = S2ArmBuilder.featureEnabled
             case .kidWithSword, .noLagKart: enabled = true
-            case .nxnative, .nxkit: enabled = false
+            case .nxnative, .nxkit, .tvport: enabled = false
             }
             return enabled && build.availableUpstreams.contains(kind) && !build.isUpstreamInstalled(kind) && build.buildUpstream != kind
                 && !build.upstreamState(kind).isBusy

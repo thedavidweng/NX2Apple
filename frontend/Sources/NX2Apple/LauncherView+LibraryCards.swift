@@ -82,6 +82,9 @@ extension LauncherView {
         items.append(ManageItem(id: "ctx.options", symbol: "slider.horizontal.3", title: loc.t("launch.title")) {
             optionsFor = game.id
         })
+        if game.inputs["base"]?.first != nil {
+            items.append(ManageItem(id: "ctx.tvport", symbol: "appletv", title: loc.t("tvport.title")) { tvportFor = game })
+        }
         items.append(ManageItem(id: "ctx.artwork", symbol: "photo", title: loc.t("library.changeArtwork")) {
             page = .library; openArtwork(game)
         })

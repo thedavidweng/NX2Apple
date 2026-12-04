@@ -228,7 +228,7 @@ package enum SaveArchive {
         }
     }
 
-    private static func copyRegularFileSafely(from source: URL, to dest: URL, remainingBudget: inout UInt64) throws {
+    static func copyRegularFileSafely(from source: URL, to dest: URL, remainingBudget: inout UInt64) throws {
         var st = stat()
         guard lstat(source.path, &st) == 0 else { throw Failure.nothingToImport }
         let kind = st.st_mode & S_IFMT

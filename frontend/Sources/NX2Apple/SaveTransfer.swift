@@ -376,6 +376,7 @@ struct SavesView: View {
     @State private var asking: SaveTransfer.Side?   // the side whose save a copy would replace
     @State private var busy = false
     /// The state gallery's device state: shown as it is, nothing is asked (DesignGallery).
+    private let openAppleTV: ((LibraryGame) -> Void)?
     private let galleryState: SavesModel.DeviceState?
     private let galleryCloudPreview: (check: CloudSaveSync.FolderCheck?, last: (state: CloudSaveSync.LogState?, date: Date?)?)?
 
@@ -386,7 +387,9 @@ struct SavesView: View {
          devicectl: DeviceControl? = nil, support: URL? = nil,
          listDevices: (() -> [AppleDevice])? = nil, timeout: TimeInterval = 30,
          galleryState: SavesModel.DeviceState? = nil,
-         galleryCloudPreview: (check: CloudSaveSync.FolderCheck?, last: (state: CloudSaveSync.LogState?, date: Date?)?)? = nil) {
+         galleryCloudPreview: (check: CloudSaveSync.FolderCheck?, last: (state: CloudSaveSync.LogState?, date: Date?)?)? = nil,
+         openAppleTV: ((LibraryGame) -> Void)? = nil) {
+        self.openAppleTV = openAppleTV
         self.galleryState = galleryState
         self.galleryCloudPreview = galleryCloudPreview
         self.m = m; self.library = library; self.gameID = gameID; self.support = support
@@ -432,6 +435,12 @@ struct SavesView: View {
                 onMacSaveChanged: { model.refreshMacOnly() }
             )
             if let game {
+                if game.inputs["base"]?.first != nil, let openAppleTV {
+                    CardRow(loc.t("tvport.saves"), detail: loc.t("tvport.restorePending")) {
+                        Button(loc.t("tvport.title")) { openAppleTV(game) }
+                            .padTarget("saves.tvport", scope: "saves") { openAppleTV(game) }
+                    }
+                }
                 GameSavesSection(
                     game: game,
                     settings: saveSettings,

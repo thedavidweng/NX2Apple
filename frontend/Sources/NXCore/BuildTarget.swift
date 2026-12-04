@@ -1,10 +1,11 @@
 import Foundation
 
-/// What a build makes. The launcher has two targets: a Mac app, and the game's framework in the one shared app on an
-/// iPhone or iPad. The target is stored as text in the settings and in the library.
+/// Build destination identifiers. The general build form handles macOS and iOS. The Apple TV workflow uses its own
+/// packaging and keeps its destination separate from the form's persisted choice.
 package enum BuildTarget {
     package static let mac = "mac-app"
     package static let ios = "ios"
+    package static let tvos = "tvos"
 
     /// Anything that is not the Mac app is the iPhone / iPad target. That covers a missing value, and the values older
     /// versions stored ("ios" for one IPA per game, "ios-shell" for the shared app).

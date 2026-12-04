@@ -59,7 +59,7 @@ extension LauncherView {
     func manageItems(_ game: LibraryGame) -> [ManageItem] {
         let builtUpstreams = game.sortedMacBuilds.map(\.upstream)
         let activeUpstream = game.activeMacUpstream(defaults: library.defaults)
-        return ManageItem.list(
+        var items = ManageItem.list(
             game: game,
             labels: loc.t,
             running: m.running,
@@ -91,6 +91,10 @@ extension LauncherView {
                 delete: { deleting = game }
             )
         )
+        if game.inputs["base"]?.first != nil {
+            items.append(ManageItem(id: "tvport", symbol: "appletv", title: loc.t("tvport.title")) { tvportFor = game })
+        }
+        return items
     }
 
     func manageItems(for game: LibraryGame?) -> [ManageItem] { game.map(manageItems) ?? [] }

@@ -141,6 +141,8 @@ package enum BuildPlan {
             ]
         case .macNativeGames:
             scriptNames = ["1/4 code", "2/4 data", "3/4 shaders", "4/4 app"]
+        case .tvport:
+            return []
         case .s2arm:
             if isMac && input.canPackS2ArmMacApp {
                 scriptNames = ["Mac app"]

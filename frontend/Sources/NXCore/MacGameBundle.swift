@@ -47,6 +47,8 @@ package struct MacGameBundle {
         switch upstream {
         case .nxnative, .kidWithSword, .noLagKart:
             return fm.isExecutableFile(atPath: bundleURL.appendingPathComponent("Contents/MacOS/dmhost").path)
+        case .tvport:
+            return false
         case .macNativeGames:
             return true
         case .nxkit:

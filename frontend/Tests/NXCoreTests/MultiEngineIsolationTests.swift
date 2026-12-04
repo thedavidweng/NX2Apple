@@ -25,6 +25,8 @@ final class MultiEngineIsolationTests: XCTestCase {
         let bundleID: String
         var extra: [String: Any] = [:]
         switch upstream {
+        case .tvport:
+            throw CocoaError(.featureUnsupported)
         case .nxnative:
             exe = "nxnative"
             try FileManager.default.createSymbolicLink(at: macOS.appendingPathComponent("dmhost"), withDestinationURL: URL(fileURLWithPath: "/usr/bin/true"))

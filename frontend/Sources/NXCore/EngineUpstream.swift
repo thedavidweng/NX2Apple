@@ -9,6 +9,7 @@ package enum EngineUpstreamGroup: String, Equatable, Sendable {
 package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Sendable {
     case nxnative
     case s2arm
+    case tvport
     case macNativeGames = "macnativegames"
     case nxkit
     case kidWithSword = "kidwithsword"
@@ -27,6 +28,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return "MacNativeGames"
         case .s2arm:
             return "S2Arm"
+        case .tvport:
+            return "TVPort"
         case .nxkit:
             return "nxkit (Beta)"
         case .kidWithSword:
@@ -39,7 +42,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
     /// Logical section in the engine selector panel.
     package var group: EngineUpstreamGroup {
         switch self {
-        case .nxnative, .nxkit, .s2arm:
+        case .nxnative, .nxkit, .s2arm, .tvport:
             return .general
         case .macNativeGames, .kidWithSword, .noLagKart:
             return .gameTuned
@@ -59,6 +62,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return "upstream.mngCardNote"
         case .s2arm:
             return "upstream.s2armCardNote"
+        case .tvport:
+            return "tvport.summary"
         case .nxkit:
             return "nxkit.betaNote"
         case .kidWithSword:
@@ -77,6 +82,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return "engine.scope.nxkit"
         case .s2arm:
             return "engine.scope.s2arm"
+        case .tvport:
+            return "tvport.platform"
         case .macNativeGames:
             return "engine.scope.mng"
         case .kidWithSword:
@@ -95,6 +102,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return "engine.highlights.nxkit"
         case .s2arm:
             return "engine.highlights.s2arm"
+        case .tvport:
+            return "tvport.summary"
         case .macNativeGames:
             return "engine.highlights.mng"
         case .kidWithSword:
@@ -115,8 +124,11 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
 
     /// True when the engine supports building for iPhone/iPad.
     package var supportsIOS: Bool {
-        !buildsMacOnly
+        !buildsMacOnly && !supportsTVOS
     }
+
+    package var supportsTVOS: Bool { self == .tvport }
+    package var supportsMac: Bool { !supportsTVOS }
 
     /// True when iOS builds can target the shared NX2Apple shell app (`.framework`).
     package var supportsSharedIOSShell: Bool {
@@ -134,7 +146,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
         case .macNativeGames: return "upstream.mngMacOnly"
         case .nxkit: return "upstream.nxkitMacOnly"
         case .noLagKart: return "upstream.noLagKartMacOnly"
-        case .nxnative, .s2arm, .kidWithSword: return nil
+        case .nxnative, .s2arm, .kidWithSword, .tvport: return nil
         }
     }
 
@@ -152,7 +164,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return [Self.ootSwitch2TitleID]
         case .noLagKart:
             return [Self.mkwSwitch2TitleID]
-        case .nxnative, .s2arm, .nxkit:
+        case .nxnative, .s2arm, .nxkit, .tvport:
             return nil
         }
     }
@@ -170,6 +182,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
         case .nxnative: return nil
         case .macNativeGames: return "mng"
         case .s2arm: return "s2arm"
+        case .tvport: return rawValue
         case .nxkit: return "nxkit"
         case .kidWithSword: return "kidwithsword"
         case .noLagKart: return "nolagkart"
@@ -182,6 +195,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
         case .nxnative: return ""
         case .macNativeGames: return "MacNativeGames"
         case .s2arm: return "S2Arm"
+        case .tvport: return displayName
         case .nxkit: return "nxkit"
         case .kidWithSword: return "Kid with Sword"
         case .noLagKart: return "No Lag Kart"
@@ -206,7 +220,7 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
         switch self {
         case .nxnative, .kidWithSword, .noLagKart:
             return true
-        case .macNativeGames, .s2arm, .nxkit:
+        case .macNativeGames, .s2arm, .nxkit, .tvport:
             return false
         }
     }
@@ -225,6 +239,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
         switch self {
         case .kidWithSword:
             return "L"
+        case .tvport:
+            return "tvport"
         case .nxnative, .s2arm, .macNativeGames, .nxkit, .noLagKart:
             return "main"
         }
@@ -237,6 +253,8 @@ package enum EngineUpstreamKind: String, Codable, CaseIterable, Equatable, Senda
             return "ly05010419/MacNativeGames"
         case .s2arm:
             return "jhaizhou-ops/S2Arm"
+        case .tvport:
+            return "68hctmzzjf-svg/TVPort"
         case .kidWithSword:
             return "cheemu21/kid-with-sword-remake"
         case .noLagKart:
@@ -268,6 +286,12 @@ package enum EngineUpstream {
             markerPaths: ["dm/tools/nx_extract/Program.cs"],
             requiredTools: [RepoLayout.buildScript, RepoLayout.romfsImageTool],
             environmentPrefixes: ["DM_"]
+        ),
+        EngineUpstreamDescriptor(
+            kind: .tvport,
+            markerPaths: [TVPortBackend.script],
+            requiredTools: [TVPortBackend.script, "dm/ios/project_tv.yml", RepoLayout.buildScript],
+            environmentPrefixes: ["TVPORT_"]
         ),
         EngineUpstreamDescriptor(
             kind: .s2arm,

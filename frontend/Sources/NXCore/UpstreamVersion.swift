@@ -59,7 +59,7 @@ package enum UpstreamVersion {
 
     package static func infoRefsURL(for kind: EngineUpstreamKind) -> URL? {
         switch kind {
-        case .nxnative, .nxkit:
+        case .nxnative, .nxkit, .tvport:
             return nil
         case .s2arm:
             return URL(string: "https://github.com/jhaizhou-ops/S2Arm/info/refs?service=git-upload-pack")
@@ -175,7 +175,7 @@ package enum UpstreamVersion {
                 } else {
                     version = String(commit.prefix(7))
                 }
-            case .nxnative, .nxkit, .kidWithSword, .noLagKart:
+            case .nxnative, .nxkit, .kidWithSword, .noLagKart, .tvport:
                 version = String(commit.prefix(7))
             }
         } else if let remoteInfo, !remoteInfo.version.isEmpty {
@@ -273,7 +273,7 @@ package enum UpstreamVersion {
             entryRel = "pack/jobs/main.py"
         case .kidWithSword, .noLagKart:
             entryRel = RepoLayout.buildScript
-        case .nxnative, .nxkit:
+        case .nxnative, .nxkit, .tvport:
             return nil
         }
         let entryPath = dirURL.appendingPathComponent(entryRel).path
@@ -364,7 +364,7 @@ package enum UpstreamVersion {
             return UpstreamRemoteInfo(kind: kind, commit: mainSHA, version: version, date: dateStr)
         case .kidWithSword, .noLagKart:
             return UpstreamRemoteInfo(kind: kind, commit: mainSHA, version: shortSHA, date: "")
-        case .nxnative, .nxkit:
+        case .nxnative, .nxkit, .tvport:
             return nil
         }
     }

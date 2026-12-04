@@ -176,6 +176,8 @@ enum BuildFolder {
         noLagKartPath: String = ""
     ) -> String? {
         switch upstream(forFolder: folder) {
+        case .tvport:
+            return nil
         case .nxnative, .s2arm, .macNativeGames, .nxkit:
             return EngineLayout.shaderChain(repo: repo)
         case .kidWithSword:

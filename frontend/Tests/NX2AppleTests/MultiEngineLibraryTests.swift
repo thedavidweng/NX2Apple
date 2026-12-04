@@ -35,6 +35,8 @@ import XCTest
             "CFBundleDisplayName": name,
         ]
         switch upstream {
+        case .tvport:
+            throw CocoaError(.featureUnsupported)
         case .nxnative:
             exe = "nxnative"
             try fm.createSymbolicLink(at: macOS.appendingPathComponent("dmhost"), withDestinationURL: URL(fileURLWithPath: "/usr/bin/true"))

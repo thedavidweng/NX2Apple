@@ -23,7 +23,7 @@ enum GallerySheet: String, CaseIterable {
     case cheats, cheatsFetchPreview, cheatSlipsToken, amiibo, invalidXcode
     case activityLog, activityLogEmpty
     case seedCompressionPrompt, seedCompressionProgress, seedCompressionDone, seedCompressionDonePartial, seedCompressionDoneStopped
-    case mngSaveMigration
+    case mngSaveMigration, tvportSetup
 
     var title: String {
         switch self {
@@ -55,6 +55,7 @@ enum GallerySheet: String, CaseIterable {
         case .confirmTestedValues: return "Use tested values"
         case .rename: return "Rename"
         case .renameCustom: return "Rename: own name set"
+        case .tvportSetup: return "Apple TV engine setup"
         case .buildSelected: return "Build selected games"
         case .buildSelectedEmpty: return "Build selected games: none"
         case .supportedGames: return "Supported games"
@@ -218,6 +219,9 @@ extension GalleryFixtures {
             var named = game
             if sheet == .renameCustom { named.customName = "Orchard" }
             return AnyView(RenameGameSheet(game: named))
+        case .tvportSetup:
+            return AnyView(TVPortSheet(game: game, build: stores.build, signing: stores.deviceStore,
+                                       engineRoot: directory.appendingPathComponent("upstreams")))
         case .buildSelected, .buildSelectedEmpty:
             let source = sheet == .buildSelectedEmpty ? GameLibrary(file: directory.appendingPathComponent("empty-\(UUID().uuidString).json"), artwork: artworkFolder) : library
             return AnyView(BuildSelectedSheet(library: source, queue: stores.queue, engineID: stores.engineSync.selection.engineID, close: {}))

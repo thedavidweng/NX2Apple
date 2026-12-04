@@ -43,6 +43,8 @@ final class SaveEngineRoutingTests: IsolatedDefaultsTestCase {
         let exe: String
         var extra: [String: Any] = [:]
         switch upstream {
+        case .tvport:
+            throw CocoaError(.featureUnsupported)
         case .nxnative, .kidWithSword, .noLagKart:
             exe = "nxnative"
             try fm.createSymbolicLink(at: macOS.appendingPathComponent("dmhost"), withDestinationURL: URL(fileURLWithPath: "/usr/bin/true"))

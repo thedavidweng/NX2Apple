@@ -54,6 +54,7 @@ struct LauncherView: View {
     @State var skippedItemsOpen = false
     @State var renaming: LibraryGame?   // the game whose Rename sheet is open (RenameGameSheet.swift)
     @State var optionsFor: UUID?
+    @State var tvportFor: LibraryGame?
     @State private var controllerMappingOpen = false
     @State private var freeSpaceFor: UUID?   // the game whose Free space sheet is open
     @State private var controlsOpen = false
@@ -432,6 +433,9 @@ struct LauncherView: View {
                               openCheats: { id in optionsFor = nil; DispatchQueue.main.async { cheatsFor = id } },
                               openAmiibo: { id in optionsFor = nil; DispatchQueue.main.async { amiiboFor = id } }).environmentObject(padFocus).environmentObject(stores.saveSettings).environmentObject(stores.players).launcherDropdownHost(dropdowns, pad: padFocus) }
         }
+        .sheet(item: $tvportFor) { game in
+            TVPortSheet(game: game, build: m, signing: devices).environmentObject(padFocus)
+        }
         .sheet(isPresented: $controlsOpen) { ControlsView(layout: controls, cancelRequest: controlsCancelRequest).environmentObject(padFocus).launcherDropdownHost() }
         .sheet(isPresented: Binding(get: { freeSpaceFor != nil }, set: { if !$0 { freeSpaceFor = nil } })) {
             if let id = freeSpaceFor, let target = BuildFiles.freeSpaceTarget(id: id, in: library.games, store: stores.buildFiles) {
@@ -488,7 +492,12 @@ struct LauncherView: View {
         }
         .onChange(of: updates.uninstallPlan == nil) { _ in padFocus.scope = currentPadScope }
         .sheet(isPresented: Binding(get: { savesFor != nil }, set: { if !$0 { savesFor = nil } })) {
-            if let id = savesFor { SavesView(m: m, library: library, gameID: id, saveSettings: stores.saveSettings, players: stores.players).environmentObject(padFocus).launcherDropdownHost(dropdowns, pad: padFocus) }
+            if let id = savesFor {
+                SavesView(m: m, library: library, gameID: id, saveSettings: stores.saveSettings, players: stores.players, openAppleTV: { game in
+                    savesFor = nil
+                    DispatchQueue.main.async { tvportFor = game }
+                }).environmentObject(padFocus).launcherDropdownHost(dropdowns, pad: padFocus)
+            }
         }
         .onChange(of: savesFor) { id in padFocus.scope = id != nil ? "saves" : currentPadScope }
         .cheatsSheet(for: $cheatsFor, m: m, library: library, pad: padFocus, restoreScope: { currentPadScope }) {
@@ -702,7 +711,7 @@ struct LauncherView: View {
             }
             return
         }
-        let sheetOpen = padFocus.scope != "main" || stores.seedCompression.phase != nil || devices.shellCopy != nil || devices.shellWaiting || selectingGames || batchRefreshOpen || missingImgGuideFor != nil || rebuildSheetGame != nil || controllerSheet || supportedGames != nil || activityLogOpen || skippedItemsOpen || optionsFor != nil || controlsOpen || savesFor != nil || cheatsFor != nil || amiiboFor != nil || freeSpaceFor != nil || stores.buildFiles.confirming != nil || deleting != nil || removing != nil || renaming != nil || artworkEditor != nil || cloudGate.isActive || mngMigration.isActive
+        let sheetOpen = padFocus.scope != "main" || stores.seedCompression.phase != nil || devices.shellCopy != nil || devices.shellWaiting || selectingGames || batchRefreshOpen || missingImgGuideFor != nil || rebuildSheetGame != nil || controllerSheet || supportedGames != nil || activityLogOpen || skippedItemsOpen || optionsFor != nil || tvportFor != nil || controlsOpen || savesFor != nil || cheatsFor != nil || amiiboFor != nil || freeSpaceFor != nil || stores.buildFiles.confirming != nil || deleting != nil || removing != nil || renaming != nil || artworkEditor != nil || cloudGate.isActive || mngMigration.isActive
         switch ManagePad.route(action, menuOpen: manageOpenFor != nil, sheetOpen: sheetOpen, hasGame: library.selected != nil && page == .library) {
         case .close: manageOpenFor = nil; return
         case .swallow: return

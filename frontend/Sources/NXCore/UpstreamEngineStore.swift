@@ -30,6 +30,8 @@ package struct UpstreamEngineStore: Sendable {
 
     package static func archiveURL(for kind: EngineUpstreamKind) -> URL? {
         switch kind {
+        case .tvport:
+            return TVPortBackend.releaseURL ?? TVPortBackend.commitURL
         case .nxnative:
             return nil
         case .macNativeGames:
@@ -53,7 +55,7 @@ package struct UpstreamEngineStore: Sendable {
             return MacNativeGamesBuilder.isUsableTree(path, fileManager: fm)
         case .s2arm:
             return S2ArmBuilder.isUsableTree(path, fileManager: fm)
-        case .kidWithSword, .noLagKart:
+        case .kidWithSword, .noLagKart, .tvport:
             return EngineUpstream.isTree(path, kind: kind, fileManager: fm)
         case .nxkit:
             return false   // nxkit is bundled and updated by NxkitUpdate, never unpacked here
@@ -64,6 +66,9 @@ package struct UpstreamEngineStore: Sendable {
         switch kind {
         case .nxnative, .nxkit:
             return nil
+        case .tvport:
+            return root.appendingPathComponent(kind.rawValue, isDirectory: true)
+                .appendingPathComponent(TVPortBackend.commit, isDirectory: true)
         case .macNativeGames, .s2arm, .kidWithSword, .noLagKart:
             return root.appendingPathComponent(kind.rawValue, isDirectory: true)
         }
@@ -73,6 +78,7 @@ package struct UpstreamEngineStore: Sendable {
         guard let dir = directory(for: kind), Self.isUsableTree(dir.path, kind: kind, fileManager: fm) else {
             return nil
         }
+        guard kind != .tvport || TVPortBackend.isCompatible(UpstreamVersion.readReceipt(in: dir, fileManager: fm)) else { return nil }
         return dir
     }
 
@@ -98,6 +104,10 @@ package struct UpstreamEngineStore: Sendable {
         }
         defer { try? fm.removeItem(at: tmp) }
 
+        if kind == .tvport, (UpstreamVersion.extractGitCommitFromZip(zip) != TVPortBackend.commit
+            || NxkitBuilder.sha256(of: zip) != TVPortBackend.archiveDigest) {
+            throw Failure.incomplete
+        }
         try Self.unpack(zip: zip, into: tmp, shouldCancel: shouldCancel)
 
         var source = tmp
@@ -124,7 +134,7 @@ package struct UpstreamEngineStore: Sendable {
             scriptsToMarkExecutable = ["build_app.py"]
         case .s2arm:
             scriptsToMarkExecutable = [S2ArmBuilder.macOneClickScript, "pack/jobs/main.py"]
-        case .kidWithSword, .noLagKart:
+        case .kidWithSword, .noLagKart, .tvport:
             scriptsToMarkExecutable = [RepoLayout.buildScript]
         case .nxkit:
             scriptsToMarkExecutable = []
@@ -137,7 +147,11 @@ package struct UpstreamEngineStore: Sendable {
         }
 
         let receipt = UpstreamVersion.receiptForInstall(kind: kind, zipURL: zip, remoteInfo: remoteInfo)
-        try? UpstreamVersion.writeReceipt(receipt, to: source)
+        if kind == .tvport {
+            try UpstreamVersion.writeReceipt(receipt, to: source)
+        } else {
+            try? UpstreamVersion.writeReceipt(receipt, to: source)
+        }
 
         if kind == .s2arm {
             S2ArmBootstrap.ensureGitRepo(in: source.path)
@@ -191,7 +205,7 @@ package struct UpstreamEngineStore: Sendable {
     /// `source` takes the place of `dest`. The old folder is kept until the new one is in, and put back when the move fails or the new tree is not usable.
     func replace(dest: URL, with source: URL, kind: EngineUpstreamKind) throws {
         let fm = FileManager.default
-        try? fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         let backup = root.appendingPathComponent(".old-" + kind.rawValue + "-" + UUID().uuidString, isDirectory: true)
         let hadExisting = fm.fileExists(atPath: dest.path)
         if hadExisting {
@@ -241,7 +255,11 @@ package struct UpstreamEngineStore: Sendable {
         let zipFile = root.appendingPathComponent(".download-" + UUID().uuidString + ".zip")
         defer { try? fm.removeItem(at: zipFile) }
 
-        let ok = transport.download(from: url, to: zipFile, progress: onProgress, shouldCancel: shouldCancel)
+        var ok = transport.download(from: url, to: zipFile, progress: onProgress, shouldCancel: shouldCancel)
+        if !ok, kind == .tvport, shouldCancel?() != true, url != TVPortBackend.commitURL {
+            try? fm.removeItem(at: zipFile)
+            ok = transport.download(from: TVPortBackend.commitURL, to: zipFile, progress: onProgress, shouldCancel: shouldCancel)
+        }
         if shouldCancel?() == true {
             return .failure(.cancelled)
         }
@@ -249,7 +267,9 @@ package struct UpstreamEngineStore: Sendable {
             return .failure(.download)
         }
         let resolvedRemote: UpstreamRemoteInfo?
-        if let remoteInfo {
+        if kind == .tvport {
+            resolvedRemote = UpstreamRemoteInfo(kind: kind, commit: TVPortBackend.commit, version: TVPortBackend.version, date: "")
+        } else if let remoteInfo {
             resolvedRemote = remoteInfo
         } else if shouldCancel?() != true {
             resolvedRemote = UpstreamVersion.fetchRemoteInfo(

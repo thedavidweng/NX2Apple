@@ -239,6 +239,8 @@ extension BuildStore {
                 return allowed ? .noLagKart : .nxnative
             case .nxkit:
                 return normalizedTarget == BuildTarget.mac ? .nxkit : .nxnative
+            case .tvport:
+                return .nxnative
             case .nxnative, .s2arm:
                 return requested
             }

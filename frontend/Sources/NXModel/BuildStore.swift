@@ -557,6 +557,8 @@ func hop(_ body: @escaping @MainActor () -> Void) {
                 buildUpstream = MacNativeGamesBuilder.featureEnabled ? .macNativeGames : .nxnative
             case .s2arm:
                 buildUpstream = S2ArmBuilder.featureEnabled ? .s2arm : .nxnative
+            case .tvport:
+                buildUpstream = .nxnative
             case .nxkit:
                 buildUpstream = NxkitBuilder.featureEnabled && NxkitBuilder.currentAvailability == .available ? .nxkit : .nxnative
             }

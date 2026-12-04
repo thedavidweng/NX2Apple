@@ -140,6 +140,8 @@ import NXCore
             return (isMac && EngineUpstreamKind.noLagKart.supportsTitleID(entry.titleID)) ? .noLagKart : .nxnative
         case .nxkit:
             return BuildTarget.normalized(entry.target) == BuildTarget.mac ? .nxkit : .nxnative
+        case .tvport:
+            return .nxnative
         case .nxnative, .s2arm:
             return desired
         }

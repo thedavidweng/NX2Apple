@@ -89,3 +89,17 @@ The app is `NX2Apple.app`, and the target, the sources folder and the tests carr
 - `CFBundleIdentifier` `org.nxnative.NSPortBuilder`. The settings in UserDefaults belong to it, and the updater rejects a bundle with another identifier.
 - `CFBundleExecutable` `NSPortBuilder`. The build copies `.build/release/NX2Apple` to `Contents/MacOS/NSPortBuilder`.
 - The data folder `~/Library/Application Support/NS Port Builder/` with the venv, the artwork and `library.json`.
+
+## Apple TV builds
+
+Open **Build for Apple TV** from a game with package sources in the Mac library. The same workflow is available from the game's Saves sheet. The launcher uses the selected base package, newest known update and selected DLC, then checks that the TVPort engine includes a profile for the title. The engine's profile does not guarantee that a given update plays on the device.
+
+TVPort owns the tvOS runtime, shader and texture paths, Xcode project generation, signing, RomFS transfer, and save collection. NX2Apple owns the library, tool and device checks, command lifetime, artifact validation, and backup archive. TVPort has its own engine receipt, Python setup, work directory and backup store. NX2Apple's nxnative patch queue, including 0055 and 0081, applies to its own engine.
+
+The compatible backend for this integration is commit `41edd7cab14e33cc2fb4b188ca52d8c00637a546` from [TVPort PR #4](https://github.com/68hctmzzjf-svg/TVPort/pull/4). The source archive is checked against its SHA-256 and Git revision before installation. TVPort v1.0's JSON interface can build and back up, but its combined build-and-install operation can also automatically restore a save. The launcher requires the separate install and device-specific signing operations, which are pending an official release with this contract.
+
+Requirements include Xcode with the tvOS and iOS SDKs and Metal compiler, XcodeGen, glslang, zstd, .NET SDK 10, Python 3.12 or newer as the CLI interpreter and uv to set up TVPort's separate Python 3.14 environment. Select an Xcode signing team and supply a legal game dump and its keys. Pair the Apple TV with Xcode and enable Developer Mode for installation. TVPort documents runtime testing on the A15 Apple TV 4K (third generation) running tvOS 27.2. NX2Apple offers device operations on that hardware with tvOS 27 or later. A10X and other models appear as unverified. A generic build is available without choosing a device, subject to Xcode provisioning.
+
+**Back Up to Mac** copies the committed live save folders through TVPort. The archive records the game, bundle, engine and platform, retains each player's folder name, and stores each file's SHA-256. tvOS may purge working caches. TVPort uses protected preference storage under a 900 KiB budget and a less durable preferences file for larger saves. Restoring requires a TVPort operation that can validate and publish staged data atomically while protecting both cached and preference-backed live saves. NX2Apple exposes backup and does not yet offer live restore.
+
+This integration has automated command and archive checks. Signed game build, deployment, launch and save transfer on physical hardware still require a designated test workload, team/profile and A15 device.

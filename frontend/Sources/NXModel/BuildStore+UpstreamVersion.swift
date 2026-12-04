@@ -26,6 +26,8 @@ extension BuildStore {
         switch kind {
         case .nxnative:
             return repo.path
+        case .tvport:
+            return UpstreamEngineStore(root: upstreamsRootURL).directory(for: kind)?.path ?? ""
         case .nxkit:
             return ""   // bundled with the app, its version is NxkitVersionStore's (BuildStore+Nxkit.swift)
         case .macNativeGames:

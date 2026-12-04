@@ -192,3 +192,23 @@ package struct S2ArmSaveEngine: SaveEngine {
     package func reportCommand(app: String, wait: TimeInterval) -> [String]? { nil }
     package func sendCommand(app: String) -> [String]? { nil }
 }
+
+/// TVPort's live saves belong to a device container. Mac save operations only see exported backups.
+struct TVPortMacSaveEngine: SaveEngine {
+    let saveKey = ""
+    let syncKey = ""
+    let choiceKey = ""
+    let unaskedChoice: String? = nil
+    let psoUserKey: String? = nil
+    let savesInLibraryFolder = false
+    let managesSavesInLauncher = false
+
+    func defaultSave(titleID: String, support: URL) -> URL {
+        support.appendingPathComponent("NX2Apple/tvport/backups").appendingPathComponent(titleID.uppercased())
+    }
+
+    func playerEnvironment(name: String) -> [String: String] { [:] }
+    func takesChoice(app: String) -> Bool { false }
+    func reportCommand(app: String, wait: TimeInterval) -> [String]? { nil }
+    func sendCommand(app: String) -> [String]? { nil }
+}

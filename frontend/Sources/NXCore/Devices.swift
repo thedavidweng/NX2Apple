@@ -57,11 +57,17 @@ package enum DeviceTools {
     /// `timeout` ends a listing that hangs (the Saves sheet asks with one), as no devices.
     package static func devices(xcrun: String = "/usr/bin/xcrun", timeout: TimeInterval? = nil,
                                 runner: ProcessRunner = SystemProcessRunner()) -> [AppleDevice] {
+        discoveryJSON(xcrun: xcrun, timeout: timeout, runner: runner).map(parseDevices) ?? []
+    }
+
+    package static func discoveryJSON(xcrun: String = "/usr/bin/xcrun", timeout: TimeInterval? = nil,
+                                      runner: ProcessRunner = SystemProcessRunner()) -> Data? {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("nxnative-devices-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }
-        guard run(xcrun, ["devicectl", "list", "devices", "--json-output", file.path], timeout: timeout, runner: runner) != nil,
-              let data = try? Data(contentsOf: file) else { return [] }
-        return parseDevices(data)
+        guard run(xcrun, ["devicectl", "list", "devices", "--json-output", file.path], timeout: timeout, runner: runner) != nil else {
+            return nil
+        }
+        return try? Data(contentsOf: file)
     }
 
     package static func parseDevices(_ data: Data) -> [AppleDevice] {

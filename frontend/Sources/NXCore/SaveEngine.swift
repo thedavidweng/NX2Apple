@@ -62,6 +62,8 @@ package enum SaveEngines {
             return MacNativeGamesSaveEngine()
         case .s2arm:
             return S2ArmSaveEngine()
+        case .tvport:
+            return TVPortMacSaveEngine()
         }
     }
 

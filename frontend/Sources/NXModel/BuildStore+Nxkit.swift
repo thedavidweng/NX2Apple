@@ -120,7 +120,7 @@ extension BuildStore {
 
     func isUpstreamEnabled(_ kind: EngineUpstreamKind) -> Bool {
         switch kind {
-        case .nxnative, .kidWithSword, .noLagKart: return true
+        case .nxnative, .kidWithSword, .noLagKart, .tvport: return true
         case .macNativeGames: return MacNativeGamesBuilder.featureEnabled
         case .s2arm: return S2ArmBuilder.featureEnabled
         case .nxkit: return NxkitBuilder.featureEnabled && nxkitAvailability == .available

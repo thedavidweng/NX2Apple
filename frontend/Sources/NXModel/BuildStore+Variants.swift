@@ -25,6 +25,8 @@ extension BuildStore {
             return kidWithSwordPath
         case .noLagKart:
             return noLagKartPath
+        case .tvport:
+            return upstreamDirectoryPath(for: kind)
         case .nxnative, .s2arm, .macNativeGames, .nxkit:
             return EngineLayout.root(repo.path)
         }
@@ -91,14 +93,14 @@ extension BuildStore {
             case .macNativeGames: return "upstream.mngBlockedByQueue"
             case .kidWithSword: return "upstream.kwsBlockedByQueue"
             case .noLagKart: return "upstream.noLagKartBlockedByQueue"
-            case .nxnative, .s2arm, .nxkit: return "upstream.mngBlockedByQueue"
+            case .nxnative, .s2arm, .nxkit, .tvport: return "upstream.mngBlockedByQueue"
             }
         }
         switch kind {
         case .macNativeGames: return "upstream.mngOnlyFiveTitles"
         case .kidWithSword: return "upstream.kwsOnlyTitle"
         case .noLagKart: return "upstream.noLagKartOnlyTitle"
-        case .nxnative, .s2arm, .nxkit: return "upstream.mngOnlyFiveTitles"
+        case .nxnative, .s2arm, .nxkit, .tvport: return "upstream.mngOnlyFiveTitles"
         }
     }
 
