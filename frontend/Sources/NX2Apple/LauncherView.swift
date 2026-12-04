@@ -493,10 +493,8 @@ struct LauncherView: View {
         .onChange(of: updates.uninstallPlan == nil) { _ in padFocus.scope = currentPadScope }
         .sheet(isPresented: Binding(get: { savesFor != nil }, set: { if !$0 { savesFor = nil } })) {
             if let id = savesFor {
-                SavesView(m: m, library: library, gameID: id, saveSettings: stores.saveSettings, players: stores.players, openAppleTV: { game in
-                    savesFor = nil
-                    DispatchQueue.main.async { tvportFor = game }
-                }).environmentObject(padFocus).launcherDropdownHost(dropdowns, pad: padFocus)
+                SavesView(m: m, library: library, gameID: id, saveSettings: stores.saveSettings, players: stores.players, openAppleTV: openAppleTVFromSaves)
+                    .environmentObject(padFocus).launcherDropdownHost(dropdowns, pad: padFocus)
             }
         }
         .onChange(of: savesFor) { id in padFocus.scope = id != nil ? "saves" : currentPadScope }

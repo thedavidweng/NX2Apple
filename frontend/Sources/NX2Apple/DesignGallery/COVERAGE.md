@@ -4,9 +4,9 @@ Written by `GalleryCoverageTests` from `GalleryCoverage.swift`: every View type 
 popover and alert, every notice and every case of the state enums the views switch on, with the gallery's scenes
 (`GalleryScene.id`) that show it, or the reason none can. After a change:
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
-349 scenes.
+350 scenes.
 
-## Views: 244 of 254 in a scene
+## Views: 245 of 255 in a scene
 
 | View | Scenes |
 |---|---|
@@ -257,6 +257,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `StickVisualizer` | `settingsControls` |
 | `SupportedGameRow` | `supportedGames` |
 | `SupportedGamesSheet` | `supportedGames` |
+| `TVPortSheet` | `tvportSetup` |
 | `TargetCard` | `gamePage`, `wizardPlatform` |
 | `ToolsCard` | `settingsTools` |
 | `TransferCard` | `desktop-transfersEveryState` |
@@ -265,7 +266,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `UpstreamPicker` | `nxkitEngine`, `desktop-mngBlocked` |
 | `UpstreamVersionPill` | `buildsIdle`, `desktop-engineDropdown` |
 
-## Presentations: 36 of 43 in a scene
+## Presentations: 37 of 44 in a scene
 
 | Presentation | Scenes |
 |---|---|
@@ -293,6 +294,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `LauncherView.swift .alert Text` | Reason: A popover or an alert: AppKit draws it in its own window, which a capture of the scene cannot hold. The scene shows what opens it. |
 | `LauncherView.swift .sheet LauncherConfirmSheet` | `removeGame` |
 | `LauncherView.swift .sheet LaunchOptionsView` | `gameOptions` |
+| `LauncherView.swift .sheet TVPortSheet` | `tvportSetup` |
 | `LauncherView.swift .sheet ControlsView` | `controlsSheet` |
 | `LauncherView.swift .sheet FreeSpaceView` | `freeSpace` |
 | `LauncherView.swift .sheet BuildSelectedSheet` | `buildSelected` |

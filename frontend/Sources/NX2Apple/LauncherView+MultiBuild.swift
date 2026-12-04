@@ -97,5 +97,10 @@ extension LauncherView {
         return items
     }
 
+    func openAppleTVFromSaves(_ game: LibraryGame) {
+        savesFor = nil
+        DispatchQueue.main.async { tvportFor = game }
+    }
+
     func manageItems(for game: LibraryGame?) -> [ManageItem] { game.map(manageItems) ?? [] }
 }
