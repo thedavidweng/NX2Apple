@@ -33,7 +33,7 @@ final class FrenchLocalizationTests: IsolatedDefaultsTestCase {
         "macMenu.amiibo.menu", "macMenu.amiibo.ok", "macMenu.cheats.foundItem", "macMenu.cheats.sectionFormat", "macMenu.window.hdr", "macMenu.window.hdrBt2446",
         // Brand and device names on the batch refresh badge and platform tags.
         "batchRefresh.versionBadge", "batchRefresh.platformIOS", "batchRefresh.platformMac",
-        "library.section.mac", "library.section.mobile",
+        "library.section.mac", "library.section.mobile", "tvport.platform",
         "engine.platform.macOnly", "engine.platform.macIOS", "engine.scope.kws", "engine.scope.noLagKart",
         "savesloc.kind.checkpoint", "savesloc.kind.checkpointTid", "savesloc.kind.jksv", "savesloc.kind.jksvTid",
         "amiibo.menuButton",
