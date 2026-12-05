@@ -5,7 +5,7 @@ import NXLauncher
 
 /// A process runner for the gallery's stores: it starts nothing. A button in a scene that would run git, Python, xcodebuild or a
 /// game gets "did not start" and shows that state, as on a Mac without the tool (#1459).
-final class GalleryProcessRunner: ProcessRunner {
+class GalleryProcessRunner: ProcessRunner {
     private static let refused = ProcessResult.failedToStart("The state gallery runs no process")
     func capture(_ launch: ProcessLaunch) -> ProcessResult { Self.refused }
     func stream(_ launch: ProcessLaunch, line: @escaping (String) -> Void) -> Bool { false }

@@ -101,7 +101,7 @@ enum GalleryCoverage {
         "CloudSaveSheet": [.sheet(.cloudChoose), .sheet(.cloudFetching)], "CloudSyncConflictSheet": [.sheet(.cloudSyncConflict)], "FreeSpaceView": [.sheet(.freeSpace), .desktop(D.freeSpaceRunning)],
         "BuildFilesRemoveSheet": [.sheet(.buildFilesRemove)], "BuildSelectedSheet": [.sheet(.buildSelected)],
         "SupportedGamesSheet": [.sheet(.supportedGames)], "ActivityLogSheet": [.sheet(.activityLog), .sheet(.activityLogEmpty)], "SupportedGameRow": [.sheet(.supportedGames)], "BatchRefreshSheet": [.sheet(.batchRefresh)],
-        "TVPortSheet": [.sheet(.tvportSetup)],
+        "TVPortSheet": [.sheet(.tvportSetup), .sheet(.tvportReady), .sheet(.tvportA10X), .sheet(.tvportOldOS)],
         "MissingImgGuideSheet": [.sheet(.imgGuide)], "RebuildModeSheet": [.sheet(.rebuildMode)], "RefreshCompletionSheet": [.sheet(.refreshCompletion)], "SavesView": [.sheet(.saves), .desktop(D.savesReady)], "SaveDeviceTransferSection": [.sheet(.saves), .desktop(D.savesReady)], "SaveImportSheet": [.sheet(.saveImport), .sheet(.saveImportMismatch), .sheet(.saveImportSnapshots)],
         "SkippedLibraryItemsOverlay": [.sheet(.skippedItems)], "SkippedItemRow": [.sheet(.skippedItems)], "UpdateSheet": [.sheet(.appUpdate)],
         "SeedCompressionSheet": [.sheet(.seedCompressionPrompt), .sheet(.seedCompressionProgress), .sheet(.seedCompressionDone)],
@@ -152,7 +152,7 @@ enum GalleryCoverage {
     static let presentations: [String: [GalleryScene]] = [
         "LauncherView.swift .sheet ConsoleControllersSheet": [.sheet(.controllersSheet)],
         "LauncherView.swift .sheet LauncherConfirmSheet": [.sheet(.removeGame)],
-        "LauncherView.swift .sheet TVPortSheet": [.sheet(.tvportSetup)],
+        "LauncherView.swift .sheet TVPortSheet": [.sheet(.tvportSetup), .sheet(.tvportReady), .sheet(.tvportA10X), .sheet(.tvportOldOS)],
         "LauncherView.swift .sheet LaunchOptionsView": [.gameOptions],
         "LauncherView.swift .sheet ControlsView": [.sheet(.controlsSheet)],
         "LauncherView.swift .sheet FreeSpaceView": [.sheet(.freeSpace)],

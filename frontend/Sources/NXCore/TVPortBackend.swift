@@ -32,7 +32,7 @@ package struct TVPortBackend: Sendable {
         package var errorDescription: String? {
             switch self {
             case .incompatibleVersion: return "Install TVPort \(TVPortBackend.version) from the launcher. This engine revision is incompatible."
-            case .missingPython: return "TVPort needs Python 3.12 or later. Install Python 3.14 and uv, then try again."
+            case .missingPython: return "TVPort needs Python 3.9 or later to start. Select Xcode or install Python, then try again."
             case .invalidSource(let detail): return detail
             case .invalidArtifact: return "TVPort did not produce a valid appletvos app for the selected game."
             case .malformedOutput: return "TVPort returned an unexpected response. Reinstall the supported engine version."
@@ -45,24 +45,38 @@ package struct TVPortBackend: Sendable {
         receipt?.commit == commit
     }
 
-    package static func resolvePython(data: URL, runner: ProcessRunner = SystemProcessRunner()) throws -> String {
+    package static func resolvePython(data: URL, runner: ProcessRunner = SystemProcessRunner(),
+                                      candidates: [String] = Toolchain.pythonCandidates(),
+                                      resources: URL? = BundledTools.resources) throws -> String {
         let venv = data.appendingPathComponent("venv/bin/python3").path
-        let candidates = [venv] + (BundledTools.python(in: BundledTools.resources).map { [$0] } ?? []) + Toolchain.pythonCandidates()
-        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
-            let launch = ProcessLaunch(executable: path, arguments: ["-I", "-c", "import sys; sys.exit(sys.version_info < (3, 12))"], timeout: 5)
-            if runner.capture(launch).ok { return path }
+        let system = "/usr/bin/python3"
+        let preferred = [venv] + (BundledTools.python(in: resources).map { [$0] } ?? []) + candidates
+        var seen = Set<String>()
+        func works(_ path: String) -> Bool {
+            FileManager.default.isExecutableFile(atPath: path) &&
+                runner.capture(ProcessLaunch(executable: path,
+                    arguments: ["-I", "-c", "import sys; sys.exit(sys.version_info < (3, 9))"], timeout: 5)).ok
         }
+        if let python = preferred.first(where: { $0 != system && seen.insert($0).inserted && works($0) }) { return python }
+        if runner.capture(ProcessLaunch(executable: "/usr/bin/xcode-select", arguments: ["-p"], timeout: 5)).ok,
+           works(system) { return system }
         throw Failure.missingPython
     }
 
-    package func launch(_ arguments: [String], timeout: TimeInterval) throws -> ProcessLaunch {
+    package func launch(_ arguments: [String], timeout: TimeInterval,
+                        environment inherited: [String: String] = ProcessInfo.processInfo.environment) throws -> ProcessLaunch {
         guard Self.isCompatible(UpstreamVersion.readReceipt(in: tree)),
               UpstreamEngineStore.isUsableTree(tree.path, kind: .tvport) else { throw Failure.incompatibleVersion }
-        var environment = ProcessInfo.processInfo.environment.filter { key, _ in
+        var environment = inherited.filter { key, _ in
             !key.hasPrefix("DM_") && !key.hasPrefix("TVPORT_")
         }
         environment["TVPORT_DATA"] = data.path
-        environment["PATH"] = URL(fileURLWithPath: python).deletingLastPathComponent().path + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
+        let toolPaths = [URL(fileURLWithPath: python).deletingLastPathComponent().path,
+                         "/opt/homebrew/bin", "/usr/local/bin", "/usr/local/share/dotnet",
+                         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".dotnet").path]
+        let inheritedPaths = (environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin").split(separator: ":").map(String.init)
+        var seen = Set<String>()
+        environment["PATH"] = (toolPaths + inheritedPaths).filter { seen.insert($0).inserted }.joined(separator: ":")
         return ProcessLaunch(executable: python, arguments: ["-I", tree.appendingPathComponent(Self.script).path] + arguments,
                              environment: environment, directory: tree.path, groupPython: python, timeout: timeout)
     }
@@ -101,9 +115,17 @@ package struct TVPortBackend: Sendable {
 
         package enum Hardware: Equatable, Sendable { case a10x, a15, unverified }
 
-        package var compatible: Bool {
-            hardware == .a15 && (os?.split(separator: ".").first.flatMap { Int($0) } ?? 0) >= 27
+        package var compatibilityKey: String {
+            switch hardware {
+            case .a10x: return "tvport.requiresA15"
+            case .unverified: return "tvport.unverified"
+            case .a15:
+                guard let major = os?.split(separator: ".").first.flatMap({ Int($0) }) else { return "tvport.unverified" }
+                return major >= 27 ? "tvport.compatible" : "tvport.requiresTVOS27"
+            }
         }
+
+        package var compatible: Bool { compatibilityKey == "tvport.compatible" }
 
         package var available: Bool { paired && connected }
     }

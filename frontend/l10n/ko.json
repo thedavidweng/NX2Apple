@@ -3473,6 +3473,8 @@
   "tvport.profileDefault": "게임 기본값",
   "tvport.refresh": "새로 고침",
   "tvport.requirements": "빌드 요구 사항",
+  "tvport.requiresA15": "A15 탑재 Apple TV 4K 필요",
+  "tvport.requiresTVOS27": "tvOS 27 이상 필요",
   "tvport.restorePending": "Apple TV에 복원하려면 저장 데이터를 안전하게 교체할 수 있는 TVPort가 필요합니다.",
   "tvport.saves": "Apple TV 저장 데이터",
   "tvport.scale": "3D 해상도",

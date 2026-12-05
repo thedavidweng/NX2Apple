@@ -8,6 +8,7 @@ final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
     /// The answer for a launch. The default is a run that exits 0 and prints nothing.
     var answer: (ProcessLaunch) -> ProcessResult = { _ in ProcessResult() }
     /// The lines a streamed launch prints, and whether it exits 0. The default is a run that prints nothing and succeeds.
+    var startAnswer: ((ProcessLaunch, @escaping (Data) -> Void, @escaping (Int32) -> Void) -> RunningProcess)?
     var streamAnswer: (ProcessLaunch) -> (lines: [String], ok: Bool) = { _ in ([], true) }
 
     var launches: [ProcessLaunch] { lock.lock(); defer { lock.unlock() }; return recorded }
@@ -35,7 +36,9 @@ final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
     }
 
     func start(_ launch: ProcessLaunch, onOutput: @escaping (Data) -> Void, onExit: @escaping (Int32) -> Void) throws -> RunningProcess {
-        throw CocoaError(.fileNoSuchFile)
+        guard let startAnswer else { throw CocoaError(.fileNoSuchFile) }
+        lock.withLock { recorded.append(launch) }
+        return startAnswer(launch, onOutput, onExit)
     }
 }
 

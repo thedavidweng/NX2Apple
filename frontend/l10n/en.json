@@ -3472,6 +3472,8 @@
   "tvport.profileDefault": "Game Default",
   "tvport.refresh": "Refresh",
   "tvport.requirements": "Build Requirements",
+  "tvport.requiresA15": "Requires an A15 Apple TV 4K",
+  "tvport.requiresTVOS27": "Requires tvOS 27 or later",
   "tvport.restorePending": "Restore to Apple TV requires a TVPort backend with safe save replacement.",
   "tvport.saves": "Apple TV Saves",
   "tvport.scale": "3D Resolution",

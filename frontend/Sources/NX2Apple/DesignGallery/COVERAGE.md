@@ -4,7 +4,7 @@ Written by `GalleryCoverageTests` from `GalleryCoverage.swift`: every View type 
 popover and alert, every notice and every case of the state enums the views switch on, with the gallery's scenes
 (`GalleryScene.id`) that show it, or the reason none can. After a change:
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
-350 scenes.
+353 scenes.
 
 ## Views: 245 of 255 in a scene
 
@@ -257,7 +257,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `StickVisualizer` | `settingsControls` |
 | `SupportedGameRow` | `supportedGames` |
 | `SupportedGamesSheet` | `supportedGames` |
-| `TVPortSheet` | `tvportSetup` |
+| `TVPortSheet` | `tvportSetup`, `tvportReady`, `tvportA10X`, `tvportOldOS` |
 | `TargetCard` | `gamePage`, `wizardPlatform` |
 | `ToolsCard` | `settingsTools` |
 | `TransferCard` | `desktop-transfersEveryState` |
@@ -294,7 +294,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `LauncherView.swift .alert Text` | Reason: A popover or an alert: AppKit draws it in its own window, which a capture of the scene cannot hold. The scene shows what opens it. |
 | `LauncherView.swift .sheet LauncherConfirmSheet` | `removeGame` |
 | `LauncherView.swift .sheet LaunchOptionsView` | `gameOptions` |
-| `LauncherView.swift .sheet TVPortSheet` | `tvportSetup` |
+| `LauncherView.swift .sheet TVPortSheet` | `tvportSetup`, `tvportReady`, `tvportA10X`, `tvportOldOS` |
 | `LauncherView.swift .sheet ControlsView` | `controlsSheet` |
 | `LauncherView.swift .sheet FreeSpaceView` | `freeSpace` |
 | `LauncherView.swift .sheet BuildSelectedSheet` | `buildSelected` |

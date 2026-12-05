@@ -21,6 +21,15 @@ package enum TVPortSaveArchive {
         let files: [String: String]
     }
 
+    private struct TVPortFile: Decodable {
+        let length: UInt64
+
+        init(from decoder: Decoder) throws {
+            var fields = try decoder.unkeyedContainer()
+            length = try fields.decode(UInt64.self)
+        }
+    }
+
     private static let manifestName = "nx2apple-tvport.json"
 
     private static func files(in folder: URL, fm: FileManager) throws -> [SaveArchive.PlannedCopy] {
@@ -39,7 +48,11 @@ package enum TVPortSaveArchive {
     package static func export(from source: URL, to root: URL, identity: Identity, expectedCount: Int) throws -> URL {
         let fm = FileManager.default
         let sourceFiles = try files(in: source, fm: fm)
-        guard !sourceFiles.isEmpty, sourceFiles.count == expectedCount else { throw SaveArchive.Failure.nothingToExport }
+        let listing = try Data(contentsOf: source.appendingPathComponent("tvport-manifest.json"))
+        let expected = try JSONDecoder().decode([String: TVPortFile].self, from: listing)
+        guard !sourceFiles.isEmpty, sourceFiles.count == expectedCount, expected.count == expectedCount else {
+            throw SaveArchive.Failure.nothingToExport
+        }
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         let id = UUID().uuidString
         let staging = root.appendingPathComponent(".copy-" + id)
@@ -51,10 +64,12 @@ package enum TVPortSaveArchive {
         var checksums: [String: String] = [:]
         for file in sourceFiles {
             let name = file.targetFolder + "/" + file.relativePath
+            guard expected[name]?.length == file.byteCount else { throw SaveArchive.Failure.unsafePath(name) }
             let target = staging.appendingPathComponent(name)
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try SaveArchive.copyRegularFileSafely(from: file.sourceURL, to: target, remainingBudget: &budget)
-            guard let hash = NxkitBuilder.sha256(of: target) else { throw CocoaError(.fileReadUnknown) }
+            guard try target.resourceValues(forKeys: [.fileSizeKey]).fileSize == Int(file.byteCount),
+                  let hash = NxkitBuilder.sha256(of: target) else { throw CocoaError(.fileReadUnknown) }
             checksums[name] = hash
         }
         let manifest = Manifest(game: identity, revision: TVPortBackend.commit, files: checksums)

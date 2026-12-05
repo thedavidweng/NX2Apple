@@ -3474,6 +3474,8 @@
   "tvport.profileDefault": "Spielstandard",
   "tvport.refresh": "Aktualisieren",
   "tvport.requirements": "Voraussetzungen",
+  "tvport.requiresA15": "Erfordert Apple TV 4K mit A15",
+  "tvport.requiresTVOS27": "Erfordert tvOS 27 oder neuer",
   "tvport.restorePending": "Zum Wiederherstellen auf Apple TV muss TVPort Spielstände sicher ersetzen können.",
   "tvport.saves": "Spielstände auf Apple TV",
   "tvport.scale": "3D-Auflösung",

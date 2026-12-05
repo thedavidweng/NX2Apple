@@ -3472,6 +3472,8 @@
   "tvport.profileDefault": "ゲームの既定値",
   "tvport.refresh": "更新",
   "tvport.requirements": "ビルドの要件",
+  "tvport.requiresA15": "A15 搭載の Apple TV 4K が必要",
+  "tvport.requiresTVOS27": "tvOS 27 以降が必要",
   "tvport.restorePending": "Apple TV に復元するには、セーブデータを安全に置き換えられる TVPort が必要です。",
   "tvport.saves": "Apple TV のセーブデータ",
   "tvport.scale": "3D 解像度",

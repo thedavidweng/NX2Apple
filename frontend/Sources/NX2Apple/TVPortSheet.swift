@@ -13,21 +13,26 @@ struct TVPortSheet: View {
     @State private var settings = TVPortBackend.Settings()
     @State private var deviceID = ""
     @State private var team = ""
+    @State private var optionsExpanded = false
+    private let galleryDevice: String?
     @EnvironmentObject private var loc: Localizer
     @EnvironmentObject private var pad: PadFocus
     @Environment(\.dismiss) private var dismiss
 
-    init(game: LibraryGame, build: BuildStore, signing: DeviceStore, engineRoot: URL? = nil) {
+    init(game: LibraryGame, build: BuildStore, signing: DeviceStore, engineRoot: URL? = nil, galleryDevice: String? = nil, runner: ProcessRunner? = nil) {
         self.game = game
         self.build = build
         self.signing = signing
+        self.galleryDevice = galleryDevice
+        _optionsExpanded = State(initialValue: galleryDevice != nil)
+        _deviceID = State(initialValue: galleryDevice ?? "")
         let engineRoot = engineRoot ?? build.upstreamsRootURL
         self.engineRoot = engineRoot
         let paths = [game.inputs["base"]?.first].compactMap { $0 }
             + Array(TitleNameLookup.updatePackages(of: game).prefix(1)) + (game.inputs["dlc"] ?? [])
         let sources = paths.map { URL(fileURLWithPath: $0) }
         let root = engineRoot.deletingLastPathComponent().appendingPathComponent("tvport")
-        _session = StateObject(wrappedValue: TVPortSession(titleID: game.titleID, sources: sources, root: root, runner: build.runner))
+        _session = StateObject(wrappedValue: TVPortSession(titleID: game.titleID, sources: sources, root: root, runner: runner ?? build.runner))
     }
 
     private var engine: URL? {
@@ -94,7 +99,7 @@ struct TVPortSheet: View {
         .onChange(of: session.busy) { busy in if !busy { session.selectDevice(selectedTV) } }
         .onChange(of: deviceID) { _ in session.selectDevice(selectedTV) }
         .onChange(of: session.devices.map(\.id)) { ids in
-            if !ids.contains(deviceID) { deviceID = ids.count == 1 ? ids[0] : "" }
+            if !ids.contains(deviceID) { deviceID = galleryDevice ?? (ids.count == 1 ? ids[0] : "") }
             session.selectDevice(selectedTV)
         }
     }
@@ -155,28 +160,27 @@ struct TVPortSheet: View {
             if let device = selectedTV {
                 Text(deviceSummary(device)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
             }
-            if let app = session.artifact {
-                HStack {
+            HStack {
+                if let app = session.artifact {
                     Button(loc.t("tvport.showApp")) { NSWorkspace.shared.activateFileViewerSelecting([app]) }
                     Button(loc.t("tvport.install")) { if let selectedTV { session.install(on: selectedTV) } }
                         .disabled(!canInstall)
-                    if let selectedTV, session.canAccess(selectedTV) {
-                        Button(loc.t("tvport.launch")) { session.launch(on: selectedTV) }
-                            .disabled(session.busy || !session.canLaunch(selectedTV))
-                            .help(loc.t("tvport.launchHelp"))
-                        Button(loc.t("tvport.diagnostics")) { session.showDiagnostics(on: selectedTV) }.disabled(session.busy)
-                    }
+                }
+                if let selectedTV, session.canAccess(selectedTV) {
+                    Button(loc.t("tvport.launch")) { session.launch(on: selectedTV) }
+                        .disabled(session.busy || !session.canLaunch(selectedTV))
+                        .help(loc.t("tvport.launchHelp"))
+                    Button(loc.t("tvport.diagnostics")) { session.showDiagnostics(on: selectedTV) }.disabled(session.busy)
                 }
             }
         }
     }
 
     private func deviceSummary(_ device: TVPortBackend.Device) -> String {
-        let compatible = device.compatible ? "tvport.compatible" : "tvport.unverified"
         var parts = [
             device.model ?? loc.t("tvport.unknownModel"),
             device.available ? loc.t("tvport.available") : loc.t(device.paired ? "tvport.pairedOffline" : "tvport.discovered"),
-            loc.t(compatible)
+            loc.t(device.compatibilityKey)
         ]
         if !device.developerMode { parts.append(loc.t("tvport.developerMode")) }
         if session.installation?.device == device.id && session.installation?.launched == true {
@@ -186,7 +190,7 @@ struct TVPortSheet: View {
     }
 
     private var options: some View {
-        DisclosureGroup(loc.t("tvport.options")) {
+        DisclosureGroup(loc.t("tvport.options"), isExpanded: $optionsExpanded) {
             Picker(loc.t("tvport.mode"), selection: $settings.docked) {
                 Text(loc.t("tvport.handheld")).tag(false)
                 Text(loc.t("tvport.docked")).tag(true)

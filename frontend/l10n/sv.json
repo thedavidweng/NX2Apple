@@ -3473,6 +3473,8 @@
   "tvport.profileDefault": "Spelets standard",
   "tvport.refresh": "Uppdatera",
   "tvport.requirements": "Byggkrav",
+  "tvport.requiresA15": "Kräver Apple TV 4K med A15",
+  "tvport.requiresTVOS27": "Kräver tvOS 27 eller senare",
   "tvport.restorePending": "För att återställa sparfiler på Apple TV måste TVPort kunna ersätta dem på ett säkert sätt.",
   "tvport.saves": "Sparfiler på Apple TV",
   "tvport.scale": "3D-upplösning",

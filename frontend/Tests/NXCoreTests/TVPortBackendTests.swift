@@ -39,11 +39,27 @@ final class TVPortBackendTests: XCTestCase {
         let pinned = UpstreamVersionReceipt(commit: TVPortBackend.commit, version: TVPortBackend.version, installedAt: "")
         try UpstreamVersion.writeReceipt(pinned, to: tree)
         XCTAssertEqual(store.usableDirectory(for: .tvport)?.path, tree.path)
-        let launch = try backend.launch(["devices"], timeout: 10)
+        let launch = try backend.launch(["devices"], timeout: 10,
+                                        environment: ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "DM_GAME": "other"])
+        let dotnet = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".dotnet").path
+        XCTAssertEqual(launch.environment?["PATH"], "/usr/bin:/opt/homebrew/bin:/usr/local/bin:/usr/local/share/dotnet:\(dotnet):/bin:/usr/sbin:/sbin")
         XCTAssertEqual(launch.arguments, ["-I", tree.appendingPathComponent(TVPortBackend.script).path, "devices"])
         XCTAssertEqual(launch.groupPython, "/usr/bin/python3")
         XCTAssertEqual(launch.environment?["TVPORT_DATA"], tree.appendingPathComponent("runtime").path)
         XCTAssertNil(launch.environment?["DM_GAME"])
+    }
+
+    func testSystemPythonProbeRequiresSelectedXcode() throws {
+        let root = try temporary()
+        let runner = FakeProcessRunner()
+        runner.answer = { _ in ProcessResult(status: 1) }
+        XCTAssertThrowsError(try TVPortBackend.resolvePython(data: root, runner: runner, candidates: ["/usr/bin/python3"], resources: nil))
+        XCTAssertEqual(runner.launches.map(\.executable), ["/usr/bin/xcode-select"])
+
+        runner.answer = { _ in ProcessResult() }
+        XCTAssertEqual(try TVPortBackend.resolvePython(data: root, runner: runner, candidates: [], resources: nil), "/usr/bin/python3")
+        XCTAssertEqual(runner.launches.suffix(2).map(\.executable), ["/usr/bin/xcode-select", "/usr/bin/python3"])
+        XCTAssertTrue(try XCTUnwrap(runner.launches.last?.arguments.last).contains("(3, 9)"))
     }
 
     func testBuildArgumentsSeparateSigningFromInstallation() throws {
@@ -134,6 +150,7 @@ final class TVPortBackendTests: XCTestCase {
         try Data([1, 2, 3]).write(to: player.appendingPathComponent("progress"))
         let identity = TVPortSaveArchive.Identity(titleID: title, bundleID: bundle)
         let archives = root.appendingPathComponent("archives")
+        try Data(#"{"save.p-player-two/progress":[3,null]}"#.utf8).write(to: source.appendingPathComponent("tvport-manifest.json"))
         let archive = try TVPortSaveArchive.export(from: source, to: archives, identity: identity, expectedCount: 1)
         try TVPortSaveArchive.validate(archive, identity: identity)
         XCTAssertThrowsError(try TVPortSaveArchive.validate(archive, identity: .init(titleID: title, bundleID: bundle + ".other")))

@@ -3473,6 +3473,8 @@
   "tvport.profileDefault": "游戏默认值",
   "tvport.refresh": "刷新",
   "tvport.requirements": "构建要求",
+  "tvport.requiresA15": "需要搭载 A15 的 Apple TV 4K",
+  "tvport.requiresTVOS27": "需要 tvOS 27 或更高版本",
   "tvport.restorePending": "恢复到 Apple TV 需要支持安全替换存档的 TVPort 后端。",
   "tvport.saves": "Apple TV 存档",
   "tvport.scale": "3D 分辨率",

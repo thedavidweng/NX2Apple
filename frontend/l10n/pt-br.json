@@ -3473,6 +3473,8 @@
   "tvport.profileDefault": "Padrão do jogo",
   "tvport.refresh": "Atualizar",
   "tvport.requirements": "Requisitos de compilação",
+  "tvport.requiresA15": "Requer um Apple TV 4K com A15",
+  "tvport.requiresTVOS27": "Requer tvOS 27 ou posterior",
   "tvport.restorePending": "Para restaurar jogos salvos no Apple TV, o TVPort precisa substituí-los com segurança.",
   "tvport.saves": "Jogos salvos do Apple TV",
   "tvport.scale": "Resolução 3D",

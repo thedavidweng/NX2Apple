@@ -23,7 +23,7 @@ enum GallerySheet: String, CaseIterable {
     case cheats, cheatsFetchPreview, cheatSlipsToken, amiibo, invalidXcode
     case activityLog, activityLogEmpty
     case seedCompressionPrompt, seedCompressionProgress, seedCompressionDone, seedCompressionDonePartial, seedCompressionDoneStopped
-    case mngSaveMigration, tvportSetup
+    case mngSaveMigration, tvportSetup, tvportReady, tvportA10X, tvportOldOS
 
     var title: String {
         switch self {
@@ -56,6 +56,9 @@ enum GallerySheet: String, CaseIterable {
         case .rename: return "Rename"
         case .renameCustom: return "Rename: own name set"
         case .tvportSetup: return "Apple TV engine setup"
+        case .tvportReady: return "Apple TV build and saves"
+        case .tvportA10X: return "Apple TV with an A10X chip"
+        case .tvportOldOS: return "Apple TV with an earlier tvOS"
         case .buildSelected: return "Build selected games"
         case .buildSelectedEmpty: return "Build selected games: none"
         case .supportedGames: return "Supported games"
@@ -100,6 +103,7 @@ enum GallerySheet: String, CaseIterable {
         case .freeSpace, .freeSpaceMeasuring: return CGSize(width: 560, height: 690)
         case .buildSelected, .buildSelectedEmpty: return CGSize(width: 680, height: 720)
         case .supportedGames, .supportedGamesExpanded, .batchRefresh: return CGSize(width: 680, height: 720)
+        case .tvportReady, .tvportA10X, .tvportOldOS: return CGSize(width: 560, height: 760)
         case .saves: return CGSize(width: 640, height: 700)
         case .buildSteps: return CGSize(width: 600, height: 440)
         case .cheats: return CGSize(width: 600, height: 700)
@@ -222,6 +226,9 @@ extension GalleryFixtures {
         case .tvportSetup:
             return AnyView(TVPortSheet(game: game, build: stores.build, signing: stores.deviceStore,
                                        engineRoot: directory.appendingPathComponent("upstreams")))
+        case .tvportReady: return tvportSheet(game: game, stores: stores, selectedDevice: "a15")
+        case .tvportA10X: return tvportSheet(game: game, stores: stores, selectedDevice: "a10x")
+        case .tvportOldOS: return tvportSheet(game: game, stores: stores, selectedDevice: "a15-old")
         case .buildSelected, .buildSelectedEmpty:
             let source = sheet == .buildSelectedEmpty ? GameLibrary(file: directory.appendingPathComponent("empty-\(UUID().uuidString).json"), artwork: artworkFolder) : library
             return AnyView(BuildSelectedSheet(library: source, queue: stores.queue, engineID: stores.engineSync.selection.engineID, close: {}))
@@ -276,7 +283,7 @@ extension GalleryFixtures {
             return AnyView(SavesView(m: stores.build, library: library, gameID: game.id,
                                      saveSettings: stores.saveSettings, players: stores.players,
                                      devicectl: DeviceControl { _ in (false, "") },
-                                     support: directory.appendingPathComponent("support", isDirectory: true), listDevices: { [] }))
+                                     support: directory.appendingPathComponent("support", isDirectory: true), listDevices: { [] }, openAppleTV: { _ in }))
         case .saveImport:
             let plan = SaveImportPlan.galleryPlaceholder(
                 sourceSummary: "/Users/Shared/Exports/Thien_335352527",

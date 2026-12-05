@@ -24,6 +24,8 @@ import NXCore
     private let sources: [URL]
     private let root: URL
     private let runner: ProcessRunner
+    private let home: URL
+    private let endGroup: (Int32) -> Void
     private var backend: TVPortBackend?
     private var folder: URL?
     private var process: RunningProcess?
@@ -35,20 +37,28 @@ import NXCore
     private var outputDecoder = UTF8StreamDecoder()
     private var errorDecoder = UTF8StreamDecoder()
 
-    package init(titleID: String, sources: [URL], root: URL, runner: ProcessRunner = SystemProcessRunner()) {
+    package init(titleID: String, sources: [URL], root: URL, runner: ProcessRunner = SystemProcessRunner(),
+                 home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                 endGroup: @escaping (Int32) -> Void = ProcessGroups.endGroup) {
         self.titleID = titleID.uppercased()
         self.sources = sources
         self.root = root
         self.runner = runner
+        self.home = home
+        self.endGroup = endGroup
     }
 
     package func refresh(engine: URL) {
         guard !busy else { return }
         busy = true
         status = ""
+        backend = nil
+        folder = nil
         doctor = nil
         artifact = nil
         inspection = nil
+        deviceApps = nil
+        appQuery &+= 1
         let runner = runner, root = root, sources = sources, titleID = titleID
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Result {
@@ -64,10 +74,8 @@ import NXCore
                 let folder = try TVPortBackend.stage(sources: sources, titleID: titleID, root: root.appendingPathComponent("games"))
                 let doctor = try TVPortBackend.response(TVPortBackend.Doctor.self,
                     result: runner.capture(backend.launch(["doctor"], timeout: 45)))
-                guard let data = DeviceTools.discoveryJSON(timeout: 15, runner: runner) else {
-                    throw TVPortBackend.Failure.command("Apple TV discovery failed. Check Xcode's Devices and Simulators window.")
-                }
-                let devices = try TVPortBackend.devices(data)
+                let devices = DeviceTools.discoveryJSON(timeout: 15, runner: runner)
+                    .flatMap { try? TVPortBackend.devices($0) }
                 let info = try TVPortBackend.response(TVPortBackend.Inspection.self,
                     result: runner.capture(backend.launch(["inspect", folder.path], timeout: 20)))
                 guard info.titleID.isEmpty || info.titleID == titleID else {
@@ -83,11 +91,16 @@ import NXCore
                     self.backend = backend
                     self.folder = folder
                     self.doctor = doctor
-                    self.devices = devices
+                    self.devices = devices ?? []
+                    if devices == nil {
+                        self.status = "Apple TV discovery failed. Check Xcode’s Devices and Simulators window and refresh. You can still build without a device."
+                    }
                     self.inspection = info
                     let app = TVPortBackend.artifactPath(folder: folder, titleID: titleID)
                     if let bundle = info.bundleID, TVPortBackend.validArtifact(app, bundle: bundle) { self.artifact = app }
                 case .failure(let error):
+                    self.devices = []
+                    self.installation = nil
                     self.status = error.localizedDescription
                 }
             }
@@ -104,7 +117,9 @@ import NXCore
     package func build(keys: String, team: String, settings: TVPortBackend.Settings, device: TVPortBackend.Device?) {
         guard let backend, let folder, let doctor, doctor.checks.allSatisfy({ $0.ok || $0.name == "Apple ID" }),
               team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil,
-              FileManager.default.isReadableFile(atPath: keys) else { return }
+              FileManager.default.isReadableFile(atPath: keys), !busy else { return }
+        do { try removeReceipt(at: receiptsDirectory) }
+        catch { status = error.localizedDescription; return }
         artifact = nil
         installation = nil
         let args = settings.buildArguments(folder: folder, keys: URL(fileURLWithPath: keys), team: team,
@@ -116,19 +131,48 @@ import NXCore
         }
     }
 
+    private var receiptsDirectory: URL { root.appendingPathComponent("installs").appendingPathComponent(titleID) }
+
+    private func receiptURL(_ device: String) -> URL {
+        receiptsDirectory.appendingPathComponent(Data(device.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_") + ".json")
+    }
+
+    private func removeReceipt(at path: URL) throws {
+        do { try FileManager.default.removeItem(at: path) }
+        catch let error as CocoaError where error.code == .fileNoSuchFile { }
+    }
+
     package func install(on device: TVPortBackend.Device) {
-        guard device.available, device.compatible, device.developerMode,
-              artifact != nil, let folder, let bundle = inspection?.bundleID else { return }
+        guard !busy, device.available, device.compatible, device.developerMode,
+              let artifact, let folder, let bundle = inspection?.bundleID else { return }
+        let path = receiptURL(device.id)
+        let receipt: TVPortInstallReceipt
+        do {
+            receipt = try TVPortInstallReceipt(device: device.id, bundle: bundle, folder: folder, title: titleID, artifact: artifact)
+            try removeReceipt(at: path)
+        } catch {
+            status = error.localizedDescription
+            return
+        }
         installation = nil
         deviceApps = nil
+        appQuery &+= 1
         run(["install", folder.path, "--device", device.id, "--bundle", bundle], timeout: 3_900) { [weak self] event in
-            guard event.bundleID == bundle, event.installed == true else { throw TVPortBackend.Failure.malformedOutput }
-            self?.installation = Installation(device: device.id, bundle: bundle)
+            guard let self else { return }
+            guard event.bundleID == bundle, event.installed == true,
+                  try receipt.matches(device: device.id, bundle: bundle, folder: folder, title: self.titleID) else {
+                throw TVPortBackend.Failure.malformedOutput
+            }
+            try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(receipt).write(to: path, options: .atomic)
+            self.installation = Installation(device: device.id, bundle: bundle)
         }
     }
 
     package func refreshInstalled(on device: TVPortBackend.Device?) {
         deviceApps = nil
+        appQuery &+= 1
+        let query = appQuery
         guard let device, device.available else { return }
         let runner = runner
         DispatchQueue.global(qos: .utility).async {
@@ -138,30 +182,57 @@ import NXCore
             let output = control.run(InstalledApps.listArguments(device: device.id, json: json.path))
             let apps = output.ok ? (try? Data(contentsOf: json)).flatMap(InstalledApps.parse) : nil
             hop { [weak self] in
-                guard let self, self.deviceSelection == device.id else { return }
+                guard let self, self.appQuery == query, self.deviceSelection == device.id else { return }
                 self.deviceApps = apps.map { Set($0.map(\.bundle)) }
+                self.restoreInstallation(for: device.id)
             }
         }
     }
 
+    private func restoreInstallation(for device: String) {
+        let previous = installation
+        installation = nil
+        guard let folder, let deviceApps else { return }
+        let path = receiptURL(device)
+        do {
+            let receipt = try JSONDecoder().decode(TVPortInstallReceipt.self, from: Data(contentsOf: path))
+            guard deviceApps.contains(receipt.bundle),
+                  try receipt.matches(device: device, bundle: inspection?.bundleID, folder: folder, title: titleID) else {
+                try removeReceipt(at: path)
+                return
+            }
+            installation = previous?.device == device && previous?.bundle == receipt.bundle
+                ? previous : Installation(device: device, bundle: receipt.bundle)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
     private var deviceSelection: String?
+    private var appQuery: UInt64 = 0
     package func selectDevice(_ device: TVPortBackend.Device?) {
+        if deviceSelection != device?.id { installation = nil }
         deviceSelection = device?.id
         refreshInstalled(on: device)
     }
 
-    package func canAccess(_ device: TVPortBackend.Device) -> Bool {
-        guard device.available, device.compatible, device.developerMode, let bundle = inspection?.bundleID else { return false }
-        return installation?.device == device.id && installation?.bundle == bundle
-            || (deviceSelection == device.id && deviceApps?.contains(bundle) == true)
+    private func bundle(for device: TVPortBackend.Device) -> String? {
+        guard device.available, device.compatible, device.developerMode else { return nil }
+        if installation?.device == device.id { return installation?.bundle }
+        guard deviceSelection == device.id, let bundle = inspection?.bundleID, deviceApps?.contains(bundle) == true else { return nil }
+        return bundle
     }
 
+    package func canAccess(_ device: TVPortBackend.Device) -> Bool { bundle(for: device) != nil }
+
     package func canLaunch(_ device: TVPortBackend.Device) -> Bool {
-        canAccess(device) && installation?.device == device.id && installation?.bundle == inspection?.bundleID
+        canAccess(device) && installation?.device == device.id
     }
 
     package func launch(on device: TVPortBackend.Device) {
-        guard canLaunch(device), let bundle = inspection?.bundleID else { return }
+        guard canLaunch(device), let bundle = bundle(for: device) else { return }
         request(["launch", "--device", device.id, "--bundle", bundle], timeout: 35) { [weak self] (_: (), response: TVPortBackend.LaunchReceipt) in
             guard response.launched == bundle else { throw TVPortBackend.Failure.malformedOutput }
             self?.installation = Installation(device: device.id, bundle: bundle, launched: true)
@@ -171,19 +242,26 @@ import NXCore
     package var backupsDirectory: URL { root.appendingPathComponent("backups").appendingPathComponent(titleID) }
 
     package func backUp(on device: TVPortBackend.Device) {
-        guard canAccess(device), let folder, let bundle = inspection?.bundleID else { return }
+        guard let folder, let bundle = bundle(for: device) else { return }
         let titleID = titleID
         let identity = TVPortSaveArchive.Identity(titleID: titleID, bundleID: bundle)
         let output = backupsDirectory
+        let cloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/TVPort Saves").appendingPathComponent(titleID)
         request(["backup", folder.path, "--device", device.id, "--bundle", bundle], timeout: 650) { [weak self] result, _ in
             self?.backup = result
         } transform: { (response: TVPortBackend.Backup) in
-            guard ["backed-up", "unchanged"].contains(response.state), let path = response.folder else {
-                throw TVPortBackend.Failure.command("TVPort could not back up this save (\(response.state)).")
+            switch response.state {
+            case "none": throw TVPortBackend.Failure.command("This game has no committed saves on the Apple TV yet.")
+            case "unavailable": throw TVPortBackend.Failure.command("The Apple TV could not be reached. Reconnect it and try again.")
+            case "busy": throw TVPortBackend.Failure.command("The game saved during the backup. Wait for it to finish saving and try again.")
+            case "backed-up", "unchanged": break
+            default: throw TVPortBackend.Failure.malformedOutput
             }
+            guard let path = response.folder, path.hasPrefix("/") else { throw TVPortBackend.Failure.malformedOutput }
             let source = URL(fileURLWithPath: path).resolvingSymlinksInPath()
-            let expected = folder.resolvingSymlinksInPath().appendingPathComponent("\(titleID)_build/save-backups")
-            guard source.deletingLastPathComponent().path == expected.path else { throw TVPortBackend.Failure.malformedOutput }
+            let local = folder.appendingPathComponent("\(titleID)_build/save-backups")
+            let allowed = [local, cloud].map { $0.resolvingSymlinksInPath().path }
+            guard allowed.contains(source.deletingLastPathComponent().path) else { throw TVPortBackend.Failure.malformedOutput }
             let archive = try TVPortSaveArchive.export(from: source, to: output, identity: identity, expectedCount: response.files)
             try TVPortSaveArchive.validate(archive, identity: identity)
             return archive
@@ -191,7 +269,7 @@ import NXCore
     }
 
     package func showDiagnostics(on device: TVPortBackend.Device) {
-        guard canAccess(device), let bundle = inspection?.bundleID else { return }
+        guard let bundle = bundle(for: device) else { return }
         request(["diagnose", "--device", device.id, "--bundle", bundle], timeout: 50) { [weak self] (_: (), report: TVPortBackend.Diagnostics) in
             self?.log = (report.verdicts + [report.log]).joined(separator: "\n")
         } transform: { _ in () }
@@ -284,7 +362,7 @@ import NXCore
     package func cancel() {
         guard let process, !cancelled else { return }
         cancelled = true
-        ProcessGroups.endGroup(process.processIdentifier)
+        endGroup(process.processIdentifier)
     }
 
     private func receive(_ data: Data) {
