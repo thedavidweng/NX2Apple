@@ -3,9 +3,9 @@ import Foundation
 
 package struct TVPortBackend: Sendable {
     package static let script = "tvport/backend.py"
-    package static let version = "41edd7c"
-    package static let commit = "41edd7cab14e33cc2fb4b188ca52d8c00637a546"
-    package static let archiveDigest = "1ab3e34cf2d6d52063668d942faae305cff7d542ae7d9f635d06200498de7ed7"
+    package static let version = "a3272fd"
+    package static let commit = "a3272fd215de1472e254f37f9f7153a40c740a65"
+    package static let archiveDigest = "b0beca8e1f4c75145136ab9363111c84df08659366dd9db7b83393d06c517d8d"
     private static let source = URL(string: "https://codeload.github.com/68hctmzzjf-svg/TVPort/zip")!
     // The separate install and device-signing commands are pending their first upstream release.
     package static let releaseURL: URL? = nil
